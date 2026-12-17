@@ -1,0 +1,553 @@
+# Virtual Mall API – v1.0.0
+
+Django REST Framework ഉപയോഗിച്ച് നിർമ്മിക്കുന്ന Virtual Mall backend API project.
+
+## 1. Project Information
+
+| Item | Details |
+|---|---|
+| Project Name | Virtual Mall API |
+| Version | v1.0.0 |
+| Backend | Python / Django |
+| API Framework | Django REST Framework |
+| Database | PostgreSQL 16 |
+| Development Machine | MacBook Air |
+| Project Folder | `Virtual-Mall-API-v1.0.0` |
+| API Versioning | `/api/v1/` |
+| VPS | Hostinger VPS |
+| Operating System | Ubuntu 24.04 |
+
+## 2. Development Environment Setup
+
+### Create Project Folder
+
+```bash
+mkdir Virtual-Mall-API-v1.0.0
+cd Virtual-Mall-API-v1.0.0
+```
+
+### Create Virtual Environment
+
+```bash
+python3 -m venv env
+```
+
+### Activate Virtual Environment
+
+```bash
+source env/bin/activate
+```
+
+### Install Required Packages
+
+```bash
+pip install django
+pip install djangorestframework
+pip install "psycopg[binary]"
+pip install python-dotenv
+pip install pillow
+```
+
+### Installed Technologies
+
+- Django – Backend framework
+- Django REST Framework – REST API development
+- Psycopg – PostgreSQL database connection
+- Python Dotenv – Environment variable management
+- Pillow – Image processing
+
+## 3. Django Project Creation
+
+Create Django project using `config` as the main project package.
+
+```bash
+django-admin startproject config .
+```
+
+### Settings Folder Structure
+
+Move the default settings file into a separate settings directory.
+
+```bash
+mkdir -p config/settings
+mv config/settings.py config/settings/base.py
+touch config/settings/__init__.py
+```
+
+Create separate settings files:
+
+```bash
+touch config/settings/development.py
+touch config/settings/production.py
+```
+
+### Final Settings Structure
+
+```text
+config/
+│
+├── __init__.py
+├── asgi.py
+├── wsgi.py
+│
+└── settings/
+    ├── __init__.py
+    ├── base.py
+    ├── development.py
+    └── production.py
+```
+
+### Base Settings
+
+File: `config/settings/base.py`
+
+Common project configuration is maintained here.
+
+Important configuration:
+
+```python
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+```
+
+### Development Settings
+
+File: `config/settings/development.py`
+
+```python
+from .base import *
+
+DEBUG = True
+
+ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+]
+```
+
+### Production Settings
+
+File: `config/settings/production.py`
+
+```python
+from .base import *
+
+DEBUG = False
+
+ALLOWED_HOSTS = [
+    'your-domain.com',
+]
+```
+
+Replace `your-domain.com` with the actual production domain before deployment.
+
+### Manage.py Settings Configuration
+
+For local development, use:
+
+```python
+os.environ.setdefault(
+    'DJANGO_SETTINGS_MODULE',
+    'config.settings.development'
+)
+```
+
+Production deployment should load:
+
+```text
+config.settings.production
+```
+
+through its environment configuration.
+
+## 4. Project Apps Structure
+
+All project applications are maintained inside a common `apps` directory.
+
+Create the directory:
+
+```bash
+mkdir -p apps
+touch apps/__init__.py
+```
+
+### Create Django Apps
+
+```bash
+python manage.py startapp accounts apps/accounts
+python manage.py startapp products apps/products
+python manage.py startapp services apps/services
+python manage.py startapp orders apps/orders
+python manage.py startapp vendors apps/vendors
+python manage.py startapp customers apps/customers
+python manage.py startapp payments apps/payments
+python manage.py startapp notifications apps/notifications
+```
+
+### Application List
+
+| App | Responsibility |
+|---|---|
+| accounts | User accounts and authentication |
+| products | Product management |
+| services | Service management |
+| orders | Order management |
+| vendors | Vendor management |
+| customers | Customer management |
+| payments | Payment management |
+| notifications | Notifications |
+
+### App Configuration
+
+Each app's `apps.py` must use its complete Python import path.
+
+Example: `apps/accounts/apps.py`
+
+```python
+from django.apps import AppConfig
+
+
+class AccountsConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'apps.accounts'
+```
+
+Other apps must follow the same pattern.
+
+Examples:
+
+```python
+name = 'apps.products'
+name = 'apps.services'
+name = 'apps.orders'
+name = 'apps.vendors'
+name = 'apps.customers'
+name = 'apps.payments'
+name = 'apps.notifications'
+```
+
+**Important:** Since the apps are inside the `apps/` directory, use `apps.accounts`, not `accounts`.
+
+## 5. INSTALLED_APPS Configuration
+
+File: `config/settings/base.py`
+
+```python
+INSTALLED_APPS = [
+
+    # Django Default Apps
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+
+    # Third Party Apps
+    'rest_framework',
+
+    # Project Apps
+    'apps.accounts.apps.AccountsConfig',
+    'apps.products.apps.ProductsConfig',
+    'apps.services.apps.ServicesConfig',
+    'apps.orders.apps.OrdersConfig',
+    'apps.vendors.apps.VendorsConfig',
+    'apps.customers.apps.CustomersConfig',
+    'apps.payments.apps.PaymentsConfig',
+    'apps.notifications.apps.NotificationsConfig',
+
+]
+```
+
+## 6. API Versioning Structure
+
+API development starts with version 1.
+
+This allows future API versions to be added without breaking existing v1 integrations.
+
+### Create API Directory
+
+```bash
+mkdir -p api/v1
+touch api/__init__.py
+touch api/v1/__init__.py
+touch api/v1/urls.py
+```
+
+### API Directory Structure
+
+```text
+api/
+│
+├── __init__.py
+│
+└── v1/
+    ├── __init__.py
+    └── urls.py
+```
+
+### API URL Convention
+
+All v1 endpoints will start with:
+
+```text
+/api/v1/
+```
+
+Examples:
+
+```text
+/api/v1/accounts/
+/api/v1/products/
+/api/v1/services/
+/api/v1/orders/
+/api/v1/vendors/
+/api/v1/customers/
+/api/v1/payments/
+/api/v1/notifications/
+```
+
+Future versions can be added separately:
+
+```text
+/api/v1/
+/api/v2/
+/api/v3/
+```
+
+## 7. PostgreSQL Database Configuration
+
+The project uses a PostgreSQL database hosted on the VPS.
+
+### VPS Information
+
+| Item | Details |
+|---|---|
+| VPS Hostname | srv1693870.hstgr.cloud |
+| VPS IP | 187.127.172.2 |
+| PostgreSQL Version | 16 |
+| PostgreSQL Port | 5432 |
+| Database Name | virtual_mall_db |
+| Database User | virtual_mall_user |
+
+Database password must be stored securely in `.env`. Never commit it to GitHub.
+
+### Database Connection
+
+The remote PostgreSQL connection was tested successfully from the Mac.
+
+Connection parameters:
+
+```text
+Host: 187.127.172.2
+Port: 5432
+Database: virtual_mall_db
+User: virtual_mall_user
+SSL Mode: require
+```
+
+Test connection:
+
+```bash
+psql "host=187.127.172.2 port=5432 dbname=virtual_mall_db user=virtual_mall_user sslmode=require"
+```
+
+### Django Database Configuration
+
+Use environment variables instead of hardcoding credentials.
+
+Example configuration for `base.py`:
+
+```python
+import os
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST'),
+        'PORT': os.getenv('DB_PORT', '5432'),
+        'OPTIONS': {
+            'sslmode': 'require',
+        },
+    }
+}
+```
+
+### Environment Variables
+
+Create `.env` in the project root:
+
+```env
+DB_NAME=virtual_mall_db
+DB_USER=virtual_mall_user
+DB_PASSWORD=YOUR_NEW_DATABASE_PASSWORD
+DB_HOST=187.127.172.2
+DB_PORT=5432
+```
+
+Load environment variables using `python-dotenv` in the base settings.
+
+```python
+from dotenv import load_dotenv
+
+load_dotenv(BASE_DIR / '.env')
+```
+
+Add `.env` to `.gitignore`:
+
+```text
+env/
+.venv/
+.env
+__pycache__/
+*.pyc
+.DS_Store
+```
+
+## 8. Existing Database Status
+
+The VPS database was connected and Django migrations were previously executed.
+
+The database was showing approximately 61 tables, including Django tables and existing Virtual Mall application tables.
+
+**Important:** The API project is intended to work with the existing Virtual Mall database.
+
+Before creating new models or running additional migrations, inspect the existing schema and identify which tables should be reused. Do not reset the database or delete existing tables.
+
+## 9. Useful Development Commands
+
+### Activate Environment
+
+```bash
+source env/bin/activate
+```
+
+### Run Development Server
+
+```bash
+python3 manage.py runserver
+```
+
+### Run Django System Check
+
+```bash
+python3 manage.py check
+```
+
+### Check Django Version
+
+```bash
+python -m django --version
+```
+
+### Check Installed Packages
+
+```bash
+pip list
+```
+
+### Database Migrations
+
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
+
+Only run migrations after reviewing the intended schema changes, because this project shares an existing database.
+
+### Exit Virtual Environment
+
+```bash
+deactivate
+```
+
+## 10. Current Project Architecture
+
+```text
+Virtual-Mall-API-v1.0.0/
+│
+├── env/
+│
+├── config/
+│   ├── __init__.py
+│   ├── asgi.py
+│   ├── wsgi.py
+│   │
+│   └── settings/
+│       ├── __init__.py
+│       ├── base.py
+│       ├── development.py
+│       └── production.py
+│
+├── apps/
+│   ├── __init__.py
+│   ├── accounts/
+│   ├── products/
+│   ├── services/
+│   ├── orders/
+│   ├── vendors/
+│   ├── customers/
+│   ├── payments/
+│   └── notifications/
+│
+├── api/
+│   ├── __init__.py
+│   └── v1/
+│       ├── __init__.py
+│       └── urls.py
+│
+├── .env
+├── .gitignore
+├── manage.py
+└── README.md
+```
+
+## 11. Current Development Status
+
+- [x] Project folder created
+- [x] Python virtual environment created
+- [x] Django installed
+- [x] PostgreSQL database created on VPS
+- [x] Remote PostgreSQL connection tested
+- [x] Django project created with `config`
+- [x] Separate settings structure planned/created
+- [x] API v1 directory created/planned
+- [x] Project apps identified and creation commands prepared
+- [x] INSTALLED_APPS configuration prepared
+- [ ] Verify all app `apps.py` import paths
+- [ ] Complete and verify `.env` configuration
+- [ ] Configure API v1 URL routing
+- [ ] Verify `python manage.py check`
+- [ ] Verify local development server
+- [ ] Review existing database tables and models
+- [ ] Implement API endpoints
+
+## 12. Important Development Rules
+
+1. Keep all project apps inside `apps/`.
+2. Use `config/settings/base.py` for common configuration.
+3. Keep development and production settings separate.
+4. Start all API endpoints under `/api/v1/`.
+5. Keep database credentials in `.env`.
+6. Do not reset or drop the existing PostgreSQL database.
+7. Reuse existing Virtual Mall tables wherever appropriate.
+8. Do not modify unrelated applications running on the VPS.
+9. Introduce `/api/v2/` separately when a future API version is needed.
+
+---
+
+**Project: Virtual Mall API**
+
+**Current Version: v1.0.0**
+
+**Backend: Django + Django REST Framework**
+
+**Database: PostgreSQL 16**
+
+**Development: MacBook Air**
+
+**Production Database: Hostinger VPS**
